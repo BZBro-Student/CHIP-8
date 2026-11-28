@@ -38,5 +38,60 @@ module Chip8
                 pc.write_register(0, pc.read_register(0) + 2)
             end
         end
+        #8xy5
+        def Vx_subtract_Vy(gp_reg, reg_num1, reg_num2)
+            vx = gp_reg.read_register(reg_num1)
+            vy = gp_reg.read_register(reg_num2)
+
+            gp_reg.write_register(reg_num1,(vx-vy) & 0xFF)
+            if vx >= vy
+                gp_reg.write_register(0xF, 1)
+            else
+                gp_reg.write_register(0xF, 0)
+            end
+        end
+        #8xy6
+        def Shift_Right(gp_reg, reg_num)
+            vx = gp_reg.read_register(reg_num)
+
+            gp_reg.write_register(reg_num, (vx >> 1) & 0xFF)
+            gp_reg.write_register(0xF,(vx & 0x1))
+        end
+        #8xy7
+        def Vy_subtract_Vx(gp_reg, reg_num1, reg_num2)
+            vx = gp_reg.read_register(reg_num1)
+            vy = gp_reg.read_register(reg_num2)
+
+            gp_reg.write_register(reg_num1,(vy-vx) & 0xFF)
+            if vy >= vx
+                gp_reg.write_register(0xF, 1)
+            else
+                gp_reg.write_register(0xF, 0)
+            end
+        end
+        #8xyE
+        def Shift_Left(gp_reg, reg_num)
+            vx = gp_reg.read_register(reg_num)
+
+            gp_reg.write_register(reg_num, (vx << 1) & 0xFF)
+            gp_reg.write_register(0xF, (vx >> 7) & 0x1)
+        end
+        #9xy0
+        def Skip_If_Reg_Not_Equal(pc, gp_reg, reg_num1, reg_num2)
+            vx = gp_reg.read_register(reg_num1)
+            vy = gp_reg.read_register(reg_num2)
+            if vx != vy
+                pc.write_register(0, pc.read_register(0) + 2)
+            end
+        end
+        #Annn
+        def Set_Index_Register(i_reg, addr)
+            i_reg.write_register(0, addr & 0xFF)
+        end
+        #Bnnn
+        def Jump_Plus_V0(pc, gp_reg, addr)
+            v0 = gp_reg.read_register(0)
+            pc.write_register(0, (addr+v0) & 0xFF)
+        end
     end
 end
