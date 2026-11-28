@@ -93,5 +93,22 @@ module Chip8
             v0 = gp_reg.read_register(0)
             pc.write_register(0, (addr+v0) & 0xFF)
         end
+        #Cxkk
+        def Random_Byte(gp_reg, reg_num, kk)
+            rand_num = rand(256)
+            gp_reg.write_register(reg_num, (rand_num & kk) & 0xFF)
+        end
+        #Dxyn
+        #Ex9E
+        #ExA1
+        #Fx07
+        def Load_Delay_Timer(gp_reg, delay_time, reg_num)
+            gp_reg.write_register(reg_num,delay_time.read_register(0) & 0xFF)
+        end
+        #Fx0A
+        #Fx15
+        def Set_Delay_Timer(gp_reg, delay_time, reg_num)
+            delay_time.write_register(0, gp_reg.read_register(reg_num))
+        end
     end
 end
