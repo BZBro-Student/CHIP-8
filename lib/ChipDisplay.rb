@@ -34,7 +34,6 @@ module Chip8
         end
 
         # XOR 8-pixel-wide sprite rows. Wrap both edges, and return true
-        # if any lit pixel was erased (the collision value for VF).
         def draw_sprite(start_x, start_y, sprite)
             sprite = sprite.bytes if sprite.is_a?(String)
             collision = false
@@ -65,8 +64,7 @@ module Chip8
         end
     end
 
-    # A thin, optional Ruby2D adapter. It does not own the VM or execute
-    # opcodes. Pass a short block to run once per frame when integrating.
+
     class ChipDisplayWindow
         PIXEL_SIZE = 10
         BACKGROUND = '#101010'
