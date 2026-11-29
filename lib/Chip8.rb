@@ -1,6 +1,7 @@
 require_relative 'ChipMem'
 require_relative 'ChipRegister'
 require_relative 'ChipStack'
+require_relative 'ChipOP'
 
 module Chip8
     class Chip8
@@ -13,19 +14,91 @@ module Chip8
             @stack = Chip8::ChipStack.new(16)
             @sound = Chip8::SoundRegister.new
             @delay = Chip8::DelayRegister.new
+            @keyboard = nil #To be built
+            @display = nil #To be built
             @pc.write_register(0,0x200)
             @memory.mass_write(@pc.read_register(0),rom)
         end
 
         def start()
             loop do
+                performOp(getOp)
+                now = Time.now
+                @delay.timed_countdown(now)
+                @sound.timed_countdown(now)
             end
         end
 
         def getOp()
+            pc = @pc.read_register(0)
+            high = @memory.read_ram(pc)
+            low = @memory.read_ram(pc+1)
+
+            @pc.write_register(0, (pc+2) & 0xFFFF)
+
+            (high << 8) | low
         end
         
-        def performOp()
+        def performOp(opcode)
+            nibble = (opcode & 0xF000) >> 12
+            x = (opcode & 0x0F00) >> 8
+            y = (opcode & 0x00F0) >> 4
+            n = opcode & 0x000F
+            kk = opcode & 0x00FF
+            nnn = opcode & 0x0FFF
+
+            case nibble
+            when 0x0
+                case opcode
+                when 0x00E then Display_Clear
+                when 0x00EE then Return(@pc, @stack, @sp)
+                else System_Jump
+                end
+            when 0x1 then Program_Jump(@pc, nnn)
+            when 0x2 then Routine_Call(@pc, @stack, @sp, nnn)
+            when 0x3 then Skip_If_Equal(@pc, @gprs, x, kk)
+            when 0x4 then Skip_If_Not_Equal(@pc, @gprs, x, kk)
+            when 0x5 then Skip_If_Reg_Equal(@pc, @gprs, x, y)
+            when 0x6 then nil #To be built
+            when 0x7 then nil #To be built
+            when 0x8
+                case n
+                when 0x0 then nil #To be built
+                when 0x1 then nil #To be built
+                when 0x2 then nil #To be built
+                when 0x3 then nil #To be built
+                when 0x4 then nil #To be built
+                when 0x5 then Vx_Subtract_Vy(@gprs, x, y)
+                when 0x6 then Shift_Right(@gprs, x)
+                when 0x7 then Vy_Subtract_Vx(@gprs, x, y)
+                when 0xE then Shift_Left(@gprs, x)
+                else nil
+                end
+            when 0x9 then Skip_If_Reg_Not_Equal(@pc, @gprs, x, y)
+            when 0xA then Set_Index_Register(@ir, nnn)
+            when 0xB then Jump_Plus_V0(@pc, @gprs, nnn)
+            when 0xC then Random_Byte(@gprs, x, kk)
+            when 0xD then nil #To be built
+            when 0xE
+                case kk
+                when 0x9E then nil #To be built
+                when 0xA1 then nil #To be built
+                else nil #To be built
+                end
+            when 0xF
+                case kk
+                when 0x07 then Load_Delay_Timer(@gprs, @delay, x)
+                when 0x0A then nil #To be built
+                when 0x15 then Set_Delay_Timer(@gprs, @delay, x)
+                when 0x18 then nil #To be built
+                when 0x1E then nil #To be built
+                when 0x29 then nil #To be built
+                when 0x33 then nil #To be built
+                when 0x55 then nil #To be built
+                when 0x65 then nil #To be built
+                else nil #To be built
+                end
+            end
         end
     end
 end
