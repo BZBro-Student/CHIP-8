@@ -49,7 +49,8 @@ module Chip8
         end
         #8xy0
         def Copy_Register(gp_reg, reg_num1, reg_num2)
-            gp_reg.write_register(reg_num1, gp_reg.read_register(reg_num2))
+            vy = gp_reg.read_register(reg_num2)
+            gp_reg.write_register(reg_num1, vy)
         end
         #8xy1
         def Bitwise_OR(gp_reg, reg_num1, reg_num2)
@@ -76,8 +77,8 @@ module Chip8
         def Vx_Add_Vy(gp_reg, reg_num1, reg_num2)
             vx = gp_reg.read_register(reg_num1)
             vy = gp_reg.read_register(reg_num2)
-
             sum = vx + vy
+
             gp_reg.write_register(reg_num1, sum & 0xFF)
             if sum > 0xFF
                 gp_reg.write_register(0xF, 1)
