@@ -38,6 +38,53 @@ module Chip8
                 pc.write_register(0, pc.read_register(0) + 2)
             end
         end
+        #6xkk
+        def Set_Register(gp_reg, reg_num, value)
+            gp_reg.write_register(reg_num, value)
+        end
+        #7xkk
+        def Add_To_Register(gp_reg, reg_num, value)
+            vx = gp_reg.read_register(reg_num)
+            gp_reg.write_register(reg_num, (vx + value) & 0xFF)
+        end
+        #8xy0
+        def Copy_Register(gp_reg, reg_num1, reg_num2)
+            gp_reg.write_register(reg_num1, gp_reg.read_register(reg_num2))
+        end
+        #8xy1
+        def Bitwise_OR(gp_reg, reg_num1, reg_num2)
+            vx = gp_reg.read_register(reg_num1)
+            vy = gp_reg.read_register(reg_num2)
+
+            gp_reg.write_register(reg_num1, vx | vy)
+        end
+        #8xy2
+        def Bitwise_AND(gp_reg, reg_num1, reg_num2)
+            vx = gp_reg.read_register(reg_num1)
+            vy = gp_reg.read_register(reg_num2)
+
+            gp_reg.write_register(reg_num1, vx & vy)
+        end
+        #8xy3
+        def Bitwise_XOR(gp_reg, reg_num1, reg_num2)
+            vx = gp_reg.read_register(reg_num1)
+            vy = gp_reg.read_register(reg_num2)
+
+            gp_reg.write_register(reg_num1, vx ^ vy)
+        end
+        #8xy4
+        def Vx_Add_Vy(gp_reg, reg_num1, reg_num2)
+            vx = gp_reg.read_register(reg_num1)
+            vy = gp_reg.read_register(reg_num2)
+
+            sum = vx + vy
+            gp_reg.write_register(reg_num1, sum & 0xFF)
+            if sum > 0xFF
+                gp_reg.write_register(0xF, 1)
+            else
+                gp_reg.write_register(0xF, 0)
+            end
+        end
         #8xy5
         def Vx_subtract_Vy(gp_reg, reg_num1, reg_num2)
             vx = gp_reg.read_register(reg_num1)

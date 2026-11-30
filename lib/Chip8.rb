@@ -4,16 +4,16 @@ require_relative 'ChipStack'
 require_relative 'ChipOP'
 
 module Chip8
-    class Chip8
+    class Chip8 < ChipOP
         def initialize(rom)
-            @memory = Chip8::ChipMem.new
-            @gprs = Chip8::ChipRegister.new(16) #GPRs[0xF] is our flag register
-            @ir = Chip8::ChipRegister.new(1)
-            @sp = Chip8::ChipRegister.new(1)
-            @pc = Chip8::ChipRegister.new(1)
-            @stack = Chip8::ChipStack.new(16)
-            @sound = Chip8::SoundRegister.new
-            @delay = Chip8::DelayRegister.new
+            @memory = ::Chip8::ChipMem.new
+            @gprs = ::Chip8::ChipRegister.new(16) #GPRs[0xF] is our flag register
+            @ir = ::Chip8::ChipRegister.new(1)
+            @sp = ::Chip8::ChipRegister.new(1)
+            @pc = ::Chip8::ChipRegister.new(1)
+            @stack = ::Chip8::ChipStack.new(16)
+            @sound = ::Chip8::SoundRegister.new
+            @delay = ::Chip8::DelayRegister.new
             @keyboard = nil #To be built
             @display = nil #To be built
             @pc.write_register(0,0x200)
@@ -50,7 +50,7 @@ module Chip8
             case nibble
             when 0x0
                 case opcode
-                when 0x00E then Display_Clear
+                when 0x00E0 then Display_Clear
                 when 0x00EE then Return(@pc, @stack, @sp)
                 else System_Jump
                 end
@@ -59,18 +59,18 @@ module Chip8
             when 0x3 then Skip_If_Equal(@pc, @gprs, x, kk)
             when 0x4 then Skip_If_Not_Equal(@pc, @gprs, x, kk)
             when 0x5 then Skip_If_Reg_Equal(@pc, @gprs, x, y)
-            when 0x6 then nil #To be built
-            when 0x7 then nil #To be built
+            when 0x6 then Set_Register(@gprs, x, kk)
+            when 0x7 then Add_To_Register(@gprs, x, kk)
             when 0x8
                 case n
-                when 0x0 then nil #To be built
-                when 0x1 then nil #To be built
-                when 0x2 then nil #To be built
-                when 0x3 then nil #To be built
-                when 0x4 then nil #To be built
-                when 0x5 then Vx_Subtract_Vy(@gprs, x, y)
+                when 0x0 then Copy_Register(@gprs, x, y)
+                when 0x1 then Bitwise_OR(@gprs, x, y)
+                when 0x2 then Bitwise_AND(@gprs, x, y)
+                when 0x3 then Bitwise_XOR(@gprs, x, y)
+                when 0x4 then Vx_Add_Vy(@gprs, x, y)
+                when 0x5 then Vx_subtract_Vy(@gprs, x, y)
                 when 0x6 then Shift_Right(@gprs, x)
-                when 0x7 then Vy_Subtract_Vx(@gprs, x, y)
+                when 0x7 then Vy_subtract_Vx(@gprs, x, y)
                 when 0xE then Shift_Left(@gprs, x)
                 else nil
                 end
@@ -102,4 +102,3 @@ module Chip8
         end
     end
 end
-            
