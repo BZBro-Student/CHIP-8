@@ -138,7 +138,7 @@ module Chip8
         #Bnnn
         def Jump_Plus_V0(pc, gp_reg, addr)
             v0 = gp_reg.read_register(0)
-            pc.write_register(0, (addr+v0) & 0xFF)
+            pc.write_register(0, (addr+v0) & 0xFFF)
         end
         #Cxkk
         def Random_Byte(gp_reg, reg_num, kk)
@@ -156,6 +156,15 @@ module Chip8
         #Fx15
         def Set_Delay_Timer(gp_reg, delay_time, reg_num)
             delay_time.write_register(0, gp_reg.read_register(reg_num))
+        end
+        #Fx18
+        def Set_Sound_Timer(gp_reg, sound_time, reg_num)
+            sound_time.write_register(0, gp_reg.read_register(reg_num))
+        end
+        #Fx1E
+        def Add_To_Index_Register(gp_reg, ir, reg_num)
+            value = ir.read_register(0) + gp_reg.read_register(reg_num)
+            ir.write_register(0, value & 0xFFFF)
         end
         #Fx29
         def Load_Font_Address(gp_reg, ir, reg_num)

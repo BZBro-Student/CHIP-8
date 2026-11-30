@@ -132,4 +132,41 @@ class ChipOPTest < Minitest::Test
         assert_equal 30, @gprs.read_register(2)
         assert_equal 0x300, @ir.read_register(0)
     end
+
+        def test_set_sound_timer
+        sound = Chip8::SoundRegister.new
+        @gprs.write_register(1, 60)
+
+        @op.Set_Sound_Timer(@gprs, sound, 1)
+
+        assert_equal 60, sound.read_register(0)
+    end
+
+    def test_add_to_index_register
+        @ir.write_register(0, 0x300)
+        @gprs.write_register(1, 20)
+
+        @op.Add_To_Index_Register(@gprs, @ir, 1)
+
+        assert_equal 0x314, @ir.read_register(0)
+    end
+
+    def test_add_to_index_register_preserves_flag
+        @ir.write_register(0, 0xFFF)
+        @gprs.write_register(1, 1)
+        @gprs.write_register(0xF, 1)
+
+        @op.Add_To_Index_Register(@gprs, @ir, 1)
+
+        assert_equal 0x1000, @ir.read_register(0)
+        assert_equal 1, @gprs.read_register(0xF)
+    end
+        def test_jump_plus_v0
+        pc = Chip8::ChipRegister.new(1)
+        @gprs.write_register(0, 10)
+
+        @op.Jump_Plus_V0(pc, @gprs, 0x300)
+
+        assert_equal 0x30A, pc.read_register(0)
+    end
 end
