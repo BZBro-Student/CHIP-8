@@ -38,6 +38,53 @@ module Chip8
                 pc.write_register(0, pc.read_register(0) + 2)
             end
         end
+        #6xkk
+        def Set_Register(gp_reg, reg_num, value)
+            gp_reg.write_register(reg_num, value)
+        end
+        #7xkk
+        def Add_To_Register(gp_reg, reg_num, value)
+            vx = gp_reg.read_register(reg_num)
+            gp_reg.write_register(reg_num, (vx + value) & 0xFF)
+        end
+        #8xy0
+        def Copy_Register(gp_reg, reg_num1, reg_num2)
+            gp_reg.write_register(reg_num1, gp_reg.read_register(reg_num2))
+        end
+        #8xy1
+        def Bitwise_OR(gp_reg, reg_num1, reg_num2)
+            vx = gp_reg.read_register(reg_num1)
+            vy = gp_reg.read_register(reg_num2)
+
+            gp_reg.write_register(reg_num1, vx | vy)
+        end
+        #8xy2
+        def Bitwise_AND(gp_reg, reg_num1, reg_num2)
+            vx = gp_reg.read_register(reg_num1)
+            vy = gp_reg.read_register(reg_num2)
+
+            gp_reg.write_register(reg_num1, vx & vy)
+        end
+        #8xy3
+        def Bitwise_XOR(gp_reg, reg_num1, reg_num2)
+            vx = gp_reg.read_register(reg_num1)
+            vy = gp_reg.read_register(reg_num2)
+
+            gp_reg.write_register(reg_num1, vx ^ vy)
+        end
+        #8xy4
+        def Vx_Add_Vy(gp_reg, reg_num1, reg_num2)
+            vx = gp_reg.read_register(reg_num1)
+            vy = gp_reg.read_register(reg_num2)
+
+            sum = vx + vy
+            gp_reg.write_register(reg_num1, sum & 0xFF)
+            if sum > 0xFF
+                gp_reg.write_register(0xF, 1)
+            else
+                gp_reg.write_register(0xF, 0)
+            end
+        end
         #8xy5
         def Vx_subtract_Vy(gp_reg, reg_num1, reg_num2)
             vx = gp_reg.read_register(reg_num1)
@@ -86,12 +133,12 @@ module Chip8
         end
         #Annn
         def Set_Index_Register(i_reg, addr)
-            i_reg.write_register(0, addr & 0xFF)
+            i_reg.write_register(0, addr & 0xFFF)
         end
         #Bnnn
         def Jump_Plus_V0(pc, gp_reg, addr)
             v0 = gp_reg.read_register(0)
-            pc.write_register(0, (addr+v0) & 0xFF)
+            pc.write_register(0, (addr+v0) & 0xFFF)
         end
         #Cxkk
         def Random_Byte(gp_reg, reg_num, kk)
@@ -109,6 +156,48 @@ module Chip8
         #Fx15
         def Set_Delay_Timer(gp_reg, delay_time, reg_num)
             delay_time.write_register(0, gp_reg.read_register(reg_num))
+        end
+        #Fx18
+        def Set_Sound_Timer(gp_reg, sound_time, reg_num)
+            sound_time.write_register(0, gp_reg.read_register(reg_num))
+        end
+        #Fx1E
+        def Add_To_Index_Register(gp_reg, ir, reg_num)
+            value = ir.read_register(0) + gp_reg.read_register(reg_num)
+            ir.write_register(0, value & 0xFFFF)
+        end
+        #Fx29
+        def Load_Font_Address(gp_reg, ir, reg_num)
+            value = gp_reg.read_register(reg_num) & 0xF
+            ir.write_register(0, 0x050 + value * 5)
+        end
+
+        #Fx33
+        def Store_BCD(gp_reg, ir, memory, reg_num)
+            value = gp_reg.read_register(reg_num)
+            address = ir.read_register(0)
+
+            memory.write_ram(address, value / 100)
+            memory.write_ram(address + 1, (value / 10) % 10)
+            memory.write_ram(address + 2, value % 10)
+        end
+
+        #Fx55
+        def Store_Registers(gp_reg, ir, memory, reg_num)
+            address = ir.read_register(0)
+
+            (0..reg_num).each do |i|
+                memory.write_ram(address + i, gp_reg.read_register(i))
+            end
+        end
+
+        #Fx65
+        def Load_Registers(gp_reg, ir, memory, reg_num)
+            address = ir.read_register(0)
+
+            (0..reg_num).each do |i|
+                gp_reg.write_register(i, memory.read_ram(address + i))
+            end
         end
     end
 end
