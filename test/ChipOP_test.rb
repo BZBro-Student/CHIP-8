@@ -1,11 +1,14 @@
 require 'minitest/autorun'
 require_relative '../lib/ChipOP'
 require_relative '../lib/ChipRegister'
+require_relative '../lib/ChipMem'
 
 class ChipOPTest < Minitest::Test
     def setup
         @op = Chip8::ChipOP.new
         @gprs = Chip8::ChipRegister.new(16)
+        @ir = Chip8::ChipRegister.new(1)
+        @memory = Chip8::ChipMem.new
     end
 
     def test_set_register
@@ -70,5 +73,63 @@ class ChipOPTest < Minitest::Test
         @op.Vx_Add_Vy(@gprs, 1, 2)
         assert_equal 4, @gprs.read_register(1)
         assert_equal 1, @gprs.read_register(0xF)
+    end
+        def test_set_index_register
+        @op.Set_Index_Register(@ir, 0x300)
+        assert_equal 0x300, @ir.read_register(0)
+    end
+
+    def test_load_font_address
+        @gprs.write_register(1, 0xA)
+        @op.Load_Font_Address(@gprs, @ir, 1)
+        assert_equal 0x082, @ir.read_register(0)
+    end
+
+    def test_store_bcd
+        @gprs.write_register(1, 235)
+        @ir.write_register(0, 0x300)
+
+        @op.Store_BCD(@gprs, @ir, @memory, 1)
+
+        assert_equal 2, @memory.read_ram(0x300)
+        assert_equal 3, @memory.read_ram(0x301)
+        assert_equal 5, @memory.read_ram(0x302)
+    end
+
+    def test_store_bcd_single_digit
+        @gprs.write_register(1, 7)
+        @ir.write_register(0, 0x300)
+
+        @op.Store_BCD(@gprs, @ir, @memory, 1)
+
+        assert_equal 0, @memory.read_ram(0x300)
+        assert_equal 0, @memory.read_ram(0x301)
+        assert_equal 7, @memory.read_ram(0x302)
+    end
+
+    def test_store_registers
+        @gprs.write_register(0, 10)
+        @gprs.write_register(1, 20)
+        @gprs.write_register(2, 30)
+        @ir.write_register(0, 0x300)
+
+        @op.Store_Registers(@gprs, @ir, @memory, 2)
+
+        assert_equal 10, @memory.read_ram(0x300)
+        assert_equal 20, @memory.read_ram(0x301)
+        assert_equal 30, @memory.read_ram(0x302)
+        assert_equal 0x300, @ir.read_register(0)
+    end
+
+    def test_load_registers
+        @memory.mass_write(0x300, [10, 20, 30])
+        @ir.write_register(0, 0x300)
+
+        @op.Load_Registers(@gprs, @ir, @memory, 2)
+
+        assert_equal 10, @gprs.read_register(0)
+        assert_equal 20, @gprs.read_register(1)
+        assert_equal 30, @gprs.read_register(2)
+        assert_equal 0x300, @ir.read_register(0)
     end
 end

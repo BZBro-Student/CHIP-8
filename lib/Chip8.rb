@@ -92,10 +92,10 @@ module Chip8
                 when 0x15 then Set_Delay_Timer(@gprs, @delay, x)
                 when 0x18 then nil #To be built
                 when 0x1E then nil #To be built
-                when 0x29 then nil #To be built
-                when 0x33 then nil #To be built
-                when 0x55 then nil #To be built
-                when 0x65 then nil #To be built
+                when 0x29 then Load_Font_Address(@gprs, @ir, x)
+                when 0x33 then Store_BCD(@gprs, @ir, @memory, x)
+                when 0x55 then Store_Registers(@gprs, @ir, @memory, x)
+                when 0x65 then Load_Registers(@gprs, @ir, @memory, x)
                 else nil #To be built
                 end
             end

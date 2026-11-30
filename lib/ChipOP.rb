@@ -133,7 +133,7 @@ module Chip8
         end
         #Annn
         def Set_Index_Register(i_reg, addr)
-            i_reg.write_register(0, addr & 0xFF)
+            i_reg.write_register(0, addr & 0xFFF)
         end
         #Bnnn
         def Jump_Plus_V0(pc, gp_reg, addr)
@@ -156,6 +156,39 @@ module Chip8
         #Fx15
         def Set_Delay_Timer(gp_reg, delay_time, reg_num)
             delay_time.write_register(0, gp_reg.read_register(reg_num))
+        end
+        #Fx29
+        def Load_Font_Address(gp_reg, ir, reg_num)
+            value = gp_reg.read_register(reg_num) & 0xF
+            ir.write_register(0, 0x050 + value * 5)
+        end
+
+        #Fx33
+        def Store_BCD(gp_reg, ir, memory, reg_num)
+            value = gp_reg.read_register(reg_num)
+            address = ir.read_register(0)
+
+            memory.write_ram(address, value / 100)
+            memory.write_ram(address + 1, (value / 10) % 10)
+            memory.write_ram(address + 2, value % 10)
+        end
+
+        #Fx55
+        def Store_Registers(gp_reg, ir, memory, reg_num)
+            address = ir.read_register(0)
+
+            (0..reg_num).each do |i|
+                memory.write_ram(address + i, gp_reg.read_register(i))
+            end
+        end
+
+        #Fx65
+        def Load_Registers(gp_reg, ir, memory, reg_num)
+            address = ir.read_register(0)
+
+            (0..reg_num).each do |i|
+                gp_reg.write_register(i, memory.read_ram(address + i))
+            end
         end
     end
 end
