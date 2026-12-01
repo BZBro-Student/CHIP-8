@@ -5,7 +5,8 @@ module Chip8
             #noop - ignored by interpretor
         end
         #00E0
-        def Display_Clear
+        def Display_Clear(display)
+            display.clear
         end
         #00EE
         def Return(pc, stack, sp)
