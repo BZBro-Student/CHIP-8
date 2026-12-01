@@ -1,3 +1,4 @@
+require "ruby2d"
 module Chip8
     class ChipRegister
 
@@ -54,15 +55,22 @@ module Chip8
     end
 
     class SoundRegister < DelayRegister
+        SOUND_PATH = File.expand_path("../sound/universfield-new-notification-08-352461.mp3", __dir__)
+
+        def initialize(...)
+            super(...)
+            audio_class = defined?(Ruby2D::Audio) ? Ruby2D::Audio : Ruby2D::Sound
+            @sound = audio_class.new(SOUND_PATH)
+        end
+
         def timed_countdown(start_cycle_time)
             super(start_cycle_time)
-            play_sound() if read_register(0) > 0 
+            play_sound if read_register(0) > 0
         end
 
-        def play_sound()
-            print "\a"
+        def play_sound
+            @sound.play
         end
     end
-
 end
 
