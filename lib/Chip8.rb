@@ -59,7 +59,7 @@ module Chip8
             case nibble
             when 0x0
                 case opcode
-                when 0x00E0 then Display_Clear
+                when 0x00E0 then Display_Clear(@display)
                 when 0x00EE then Return(@pc, @stack, @sp)
                 else System_Jump()
                 end
