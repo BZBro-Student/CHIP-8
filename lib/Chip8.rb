@@ -2,9 +2,12 @@ require_relative 'ChipMem'
 require_relative 'ChipRegister'
 require_relative 'ChipStack'
 require_relative 'ChipOP'
+require_relative 'ChipKeyboard'
+require_relative 'ChipDisplay'
 
 module Chip8
     class Chip8 < ChipOP
+        CYCLES_PER_FRAME = 10
         def initialize(rom)
             @memory = ::Chip8::ChipMem.new
             @gprs = ::Chip8::ChipRegister.new(16) #GPRs[0xF] is our flag register
@@ -14,21 +17,27 @@ module Chip8
             @stack = ::Chip8::ChipStack.new(16)
             @sound = ::Chip8::SoundRegister.new
             @delay = ::Chip8::DelayRegister.new
-            @keyboard = nil #To be built
-            @display = nil #To be built
+            @keyboard = ::Chip8::ChipKeyboard.new
+            @display = ::Chip8::ChipDisplay.new
+            @window = ::Chip8::ChipDisplayWindow.new(@display, @keyboard)
             @pc.write_register(0,0x200)
             @memory.mass_write(@pc.read_register(0),rom)
         end
 
-        def start()
-            loop do
-                performOp(getOp)
+        def start
+            @window.run do
+                CYCLES_PER_FRAME.times { performOp(getOp) }
+
                 now = Time.now
                 @delay.timed_countdown(now)
                 @sound.timed_countdown(now)
             end
         end
 
+        def unknown(opcode)
+            warn "Unknown opcode: 0x#{opcode.to_s(16).rjust(4, '0')}"
+            System_Jump()
+        end
         def getOp()
             pc = @pc.read_register(0)
             high = @memory.read_ram(pc)
@@ -52,7 +61,7 @@ module Chip8
                 case opcode
                 when 0x00E0 then Display_Clear
                 when 0x00EE then Return(@pc, @stack, @sp)
-                else System_Jump
+                else System_Jump()
                 end
             when 0x1 then Program_Jump(@pc, nnn)
             when 0x2 then Routine_Call(@pc, @stack, @sp, nnn)
@@ -72,23 +81,23 @@ module Chip8
                 when 0x6 then Shift_Right(@gprs, x)
                 when 0x7 then Vy_subtract_Vx(@gprs, x, y)
                 when 0xE then Shift_Left(@gprs, x)
-                else nil
+                else unknown(opcode)
                 end
             when 0x9 then Skip_If_Reg_Not_Equal(@pc, @gprs, x, y)
             when 0xA then Set_Index_Register(@ir, nnn)
             when 0xB then Jump_Plus_V0(@pc, @gprs, nnn)
             when 0xC then Random_Byte(@gprs, x, kk)
-            when 0xD then nil #To be built
+            when 0xD then Draw_Sprite(@gprs, @ir, @memory, @display, x, y, n)
             when 0xE
                 case kk
-                when 0x9E then nil #To be built
-                when 0xA1 then nil #To be built
-                else nil #To be built
+                when 0x9E then Skip_If_Key_Pressed(@pc, @gprs, @keyboard, x)
+                when 0xA1 then Skip_If_Key_Not_Pressed(@pc, @gprs, @keyboard, x)
+                else unknown(opcode)
                 end
             when 0xF
                 case kk
                 when 0x07 then Load_Delay_Timer(@gprs, @delay, x)
-                when 0x0A then nil #To be built
+                when 0x0A then Wait_For_Key_Press(@gprs, @keyboard, x)
                 when 0x15 then Set_Delay_Timer(@gprs, @delay, x)
                 when 0x18 then Set_Sound_Timer(@gprs, @sound, x)
                 when 0x1E then Add_To_Index_Register(@gprs, @ir, x)
@@ -96,7 +105,7 @@ module Chip8
                 when 0x33 then Store_BCD(@gprs, @ir, @memory, x)
                 when 0x55 then Store_Registers(@gprs, @ir, @memory, x)
                 when 0x65 then Load_Registers(@gprs, @ir, @memory, x)
-                else nil #To be built
+                else unknown(opcode)
                 end
             end
         end
