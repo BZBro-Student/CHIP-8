@@ -2,6 +2,8 @@ require 'minitest/autorun'
 require_relative '../lib/ChipOP'
 require_relative '../lib/ChipRegister'
 require_relative '../lib/ChipMem'
+require_relative '../lib/ChipDisplay'
+require_relative '../lib/ChipKeyboard'
 
 class ChipOPTest < Minitest::Test
     def setup
@@ -9,6 +11,9 @@ class ChipOPTest < Minitest::Test
         @gprs = Chip8::ChipRegister.new(16)
         @ir = Chip8::ChipRegister.new(1)
         @memory = Chip8::ChipMem.new
+        @pc = Chip8::ChipRegister.new(1)
+        @display = Chip8::ChipDisplay.new
+        @keyboard = Chip8::ChipKeyboard.new
     end
 
     def test_set_register
@@ -161,12 +166,102 @@ class ChipOPTest < Minitest::Test
         assert_equal 0x1000, @ir.read_register(0)
         assert_equal 1, @gprs.read_register(0xF)
     end
-        def test_jump_plus_v0
+
+    def test_jump_plus_v0
         pc = Chip8::ChipRegister.new(1)
         @gprs.write_register(0, 10)
 
         @op.Jump_Plus_V0(pc, @gprs, 0x300)
 
         assert_equal 0x30A, pc.read_register(0)
+    end
+
+    #Dxyn Tests
+    def test_draw_sprite
+        @gprs.write_register(1, 0)
+        @gprs.write_register(2, 0)
+        @ir.write_register(0, 0x300)
+
+        @memory.mass_write(0x300, [0xF0, 0x90, 0xF0])
+
+        @op.Draw_Sprite(@gprs, @ir, @memory, @display, 1, 2, 3)
+
+        assert_equal 1, @display.pixel(0, 0)
+        assert_equal 1, @display.pixel(1, 0)
+        assert_equal 1, @display.pixel(2, 0)
+        assert_equal 1, @display.pixel(3, 0)
+        assert_equal 0, @gprs.read_register(0xF)
+    end
+
+    def test_draw_sprite_collision
+        @gprs.write_register(1, 0)
+        @gprs.write_register(2, 0)
+        @ir.write_register(0, 0x300)
+
+        @memory.mass_write(0x300, [0xF0, 0x90, 0xF0])
+
+        @op.Draw_Sprite(@gprs, @ir, @memory, @display, 1, 2, 3)
+        @op.Draw_Sprite(@gprs, @ir, @memory, @display, 1, 2, 3)
+
+        assert_equal 0, @display.pixel(0, 0)
+        assert_equal 1, @gprs.read_register(0xF)
+    end
+
+    #Ex9E Tests
+    def test_skip_if_key_pressed
+        @gprs.write_register(1, 0xA)
+        @pc.write_register(0, 0x200)
+
+        @keyboard.key_down('z')
+
+        @op.Skip_If_Key_Pressed(@pc, @gprs, @keyboard, 1)
+
+        assert_equal 0x202, @pc.read_register(0)
+    end
+
+    def test_skip_if_key_not_pressed
+        @gprs.write_register(1, 0xA)
+        @pc.write_register(0, 0x200)
+
+        @op.Skip_If_Key_Not_Pressed(@pc, @gprs, @keyboard, 1)
+
+        assert_equal 0x202, @pc.read_register(0)
+    end
+
+    #ExA1 Tests
+    def test_skip_if_key_pressed_exa1
+        @gprs.write_register(1, 0xA)
+        @pc.write_register(0, 0x200)
+
+        @keyboard.key_down('z')
+
+        @op.Skip_If_Key_Not_Pressed(@pc, @gprs, @keyboard, 1)
+
+        assert_equal 0x200, @pc.read_register(0)
+    end
+
+    def test_skip_if_key_not_pressed_exa1
+        @gprs.write_register(1, 0xA)
+        @pc.write_register(0, 0x200)
+
+        @op.Skip_If_Key_Not_Pressed(@pc, @gprs, @keyboard, 1)
+
+        assert_equal 0x202, @pc.read_register(0)
+    end
+
+    #Fx0A Tests
+    def test_wait_for_key_press
+        @gprs.write_register(1, 0x5)
+
+        thread = Thread.new do
+            @op.Wait_For_Key_Press(@gprs, @keyboard, 1)
+        end
+
+        sleep(0.1)
+        @keyboard.key_down('w')
+        thread.join(1)
+
+        assert_equal false, thread.alive?
+        assert_equal 0x5, @gprs.read_register(1)
     end
 end

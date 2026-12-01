@@ -148,13 +148,55 @@ module Chip8
             gp_reg.write_register(reg_num, (rand_num & kk) & 0xFF)
         end
         #Dxyn
+        def Draw_Sprite(gp_reg, ir, memory, display, reg_num1, reg_num2, height)
+            x = gp_reg.read_register(reg_num1)
+            y = gp_reg.read_register(reg_num2)
+            address = ir.read_register(0)
+            sprite = []
+ 
+            (0...height).each do |i|
+                sprite.push(memory.read_ram(address + i))
+            end
+
+            collision = display.draw_sprite(x, y, sprite)
+
+            if collision
+                gp_reg.write_register(0xF, 1)
+            else
+                gp_reg.write_register(0xF, 0)
+            end
+        end
         #Ex9E
+        def Skip_If_Key_Pressed(pc, gp_reg, keyboard, reg_num)
+            key = gp_reg.read_register(reg_num)
+
+            if keyboard.pressed?(key)
+                pc.write_register(0, pc.read_register(0) + 2)
+            end
+        end
         #ExA1
+        def Skip_If_Key_Not_Pressed(pc, gp_reg, keyboard, reg_num)
+            key = gp_reg.read_register(reg_num)
+
+            if !keyboard.pressed?(key)
+                pc.write_register(0, pc.read_register(0) + 2)
+            end
+        end
         #Fx07
         def Load_Delay_Timer(gp_reg, delay_time, reg_num)
             gp_reg.write_register(reg_num,delay_time.read_register(0) & 0xFF)
         end
         #Fx0A
+        def Wait_For_Key_Press(gp_reg, keyboard, reg_num)
+            key =  nil
+
+            while key.nil?
+                key = keyboard.pressed_key
+                sleep(0.01) if key.nil?
+            end
+
+            gp_reg.write_register(reg_num, key)
+        end
         #Fx15
         def Set_Delay_Timer(gp_reg, delay_time, reg_num)
             delay_time.write_register(0, gp_reg.read_register(reg_num))
